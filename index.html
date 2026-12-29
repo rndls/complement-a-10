@@ -76,8 +76,8 @@
 <body>
   <div class="app">
     <header>
-      <h1>🔢 Le complément à 10</h1>
-      <div class="sub">Trouve le nombre qui, additionné au chiffre ci-dessus, fait toujours 10 !</div>
+      <h1>🔢 Le complément à 10 🔢 </h1>
+      <div class="sub">Trouve complément à 10 !</div>
     </header>
 
     <div class="stats">
@@ -87,7 +87,6 @@
     </div>
 
     <div class="stage">
-      <div class="prompt">Ce chiffre vaut :</div>
       <div class="number" id="number">?</div>
       <div class="ask" id="ask">Son complément à 10 ?</div>
       <div class="feedback" id="feedback">&nbsp;</div>
@@ -99,7 +98,7 @@
   <!-- Start overlay -->
   <div class="overlay" id="startOverlay">
     <div class="modal pop">
-      <h2>🚀 Prêt(e) ?</h2>
+      <h2>Prêt(e) ?</h2>
       <p>On te montre un chiffre. Choisis son <b>complément à 10</b>.</p>
       <p>Tu as <b>60 secondes</b>. Fais un maximum de bonnes réponses !</p>
       <button class="btn" id="startBtn">C'est parti !</button>
@@ -109,7 +108,7 @@
   <!-- End overlay -->
   <div class="overlay" id="endOverlay" hidden>
     <div class="modal pop">
-      <h2>⏰ Temps écoulé !</h2>
+      <h2>Temps écoulé !</h2>
       <div class="big-score"><span id="finalScore">0</span>/<span id="totalQ">0</span></div>
       <p>Correctes sur le moment — ton taux de réussite : <b><span id="finalRate">0</span>%</b></p>
       <button class="btn" id="againBtn">Rejouer 🔄</button>
