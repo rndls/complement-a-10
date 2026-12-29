@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le complément à 10</title>
+<style>
+  :root{
+    --bg1:#6ec6ff; --bg2:#b39dff; --card:#ffffff;
+    --ink:#23303a; --muted:#6b7684; --good:#2ecc71; --bad:#e74c3c; --accent:#ff9f1c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    display:flex; align-items:center; justify-content:center; min-height:100vh; padding:16px;
+  }
+  .app{
+    width:100%; max-width:480px; background:var(--card);
+    border-radius:24px; box-shadow:0 20px 50px rgba(0,0,0,.25); overflow:hidden;
+  }
+  header{padding:18px 20px 12px; text-align:center;}
+  h1{margin:0; font-size:1.35rem; letter-spacing:.5px;}
+  .sub{color:var(--muted); font-size:.85rem; margin-top:4px;}
+
+  .stats{display:flex; gap:10px; padding:6px 20px 14px;}
+  .stat{flex:1; text-align:center; background:#f4f6fb; border-radius:14px; padding:10px 6px;}
+  .stat .val{font-size:1.5rem; font-weight:800;}
+  .stat .lbl{font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px;}
+  #timer.val{color:#e67e22;}
+
+  .stage{padding:10px 24px 8px; text-align:center;}
+  .prompt{font-size:1rem; color:var(--muted);}
+  .number{
+    font-size:5.5rem; font-weight:900; line-height:1; margin:6px 0 4px;
+    color:var(--accent); text-shadow:0 4px 12px rgba(0,0,0,.08);
+  }
+  .ask{font-size:1.05rem; font-weight:600; min-height:1.4em;}
+
+  .feedback{height:1.4em; margin:6px 0 4px; font-weight:800; font-size:1.1rem;}
+  .feedback.good{color:var(--good);} .feedback.bad{color:var(--bad);}
+
+  .choices{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; padding:6px 24px 22px;}
+  .choice{
+    border:none; cursor:pointer; background:#f0f3fa; color:var(--ink);
+    font-size:1.8rem; font-weight:800; padding:20px 0; border-radius:16px;
+    transition:transform .08s ease, background .15s ease; box-shadow:0 4px 0 #d7deea;
+  }
+  .choice:hover{background:#e6ecf7;}
+  .choice:active{transform:translateY(3px); box-shadow:0 1px 0 #d7deea;}
+  .choice.correct{background:var(--good); color:#fff; box-shadow:0 4px 0 #27ae60;}
+  .choice.wrong{background:var(--bad); color:#fff; box-shadow:0 4px 0 #c0392b;}
+  .choice:disabled{cursor:default;}
+
+  /* overlay (start / end) */
+  .overlay{position:fixed; inset:0; background:rgba(20,30,50,.55);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:10;}
+  .overlay[hidden]{display:none;}
+  .modal{background:var(--card); border-radius:22px; padding:28px 24px; text-align:center;
+    max-width:380px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.3);}
+  .modal h2{margin:0 0 8px; font-size:1.6rem;}
+  .modal p{color:var(--muted); margin:6px 0; line-height:1.4;}
+  .big-score{font-size:3rem; font-weight:900; color:var(--accent); margin:8px 0;}
+  .btn{
+    border:none; cursor:pointer; background:var(--good); color:#fff;
+    font-size:1.15rem; font-weight:700; padding:14px 26px; border-radius:14px;
+    margin-top:12px; box-shadow:0 5px 0 #27ae60; transition:transform .08s;
+  }
+  .btn:active{transform:translateY(3px); box-shadow:0 2px 0 #27ae60;}
+  .pop{animation:pop .4s ease;}
+  @keyframes pop{0%{transform:scale(.6); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🔢 Le complément à 10</h1>
+      <div class="sub">Trouve le nombre qui, additionné au chiffre ci-dessus, fait toujours 10 !</div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="val" id="score">0</div><div class="lbl">Correctes</div></div>
+      <div class="stat"><div class="val" id="rate">0%</div><div class="lbl">Taux de réussite</div></div>
+      <div class="stat"><div class="val" id="timer">60</div><div class="lbl">Secondes</div></div>
+    </div>
+
+    <div class="stage">
+      <div class="prompt">Ce chiffre vaut :</div>
+      <div class="number" id="number">?</div>
+      <div class="ask" id="ask">Son complément à 10 ?</div>
+      <div class="feedback" id="feedback">&nbsp;</div>
+    </div>
+
+    <div class="choices" id="choices"></div>
+  </div>
+
+  <!-- Start overlay -->
+  <div class="overlay" id="startOverlay">
+    <div class="modal pop">
+      <h2>🚀 Prêt(e) ?</h2>
+      <p>On te montre un chiffre. Choisis son <b>complément à 10</b>.</p>
+      <p>Tu as <b>60 secondes</b>. Fais un maximum de bonnes réponses !</p>
+      <button class="btn" id="startBtn">C'est parti !</button>
+    </div>
+  </div>
+
+  <!-- End overlay -->
+  <div class="overlay" id="endOverlay" hidden>
+    <div class="modal pop">
+      <h2>⏰ Temps écoulé !</h2>
+      <div class="big-score"><span id="finalScore">0</span>/<span id="totalQ">0</span></div>
+      <p>Correctes sur le moment — ton taux de réussite : <b><span id="finalRate">0</span>%</b></p>
+      <button class="btn" id="againBtn">Rejouer 🔄</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const GAME_SECONDS = 60;
+
+  const el = {
+    number: document.getElementById('number'),
+    ask: document.getElementById('ask'),
+    feedback: document.getElementById('feedback'),
+    choices: document.getElementById('choices'),
+    score: document.getElementById('score'),
+    rate: document.getElementById('rate'),
+    timer: document.getElementById('timer'),
+    startOverlay: document.getElementById('startOverlay'),
+    endOverlay: document.getElementById('endOverlay'),
+    startBtn: document.getElementById('startBtn'),
+    againBtn: document.getElementById('againBtn'),
+    finalScore: document.getElementById('finalScore'),
+    totalQ: document.getElementById('totalQ'),
+    finalRate: document.getElementById('finalRate'),
+  };
+
+  let correct = 0, answered = 0, timeLeft = GAME_SECONDS;
+  let timerId = null, currentAnswer = null, busy = false;
+
+  function randInt(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function buildChoices(correctVal){
+    const set = new Set([correctVal]);
+    while(set.size < 4){
+      const v = randInt(1, 9);
+      if(v !== correctVal) set.add(v);
+    }
+    const arr = [...set];
+    for(let i=arr.length-1;i>0;i--){
+      const j = randInt(0,i);
+      [arr[i],arr[j]]=[arr[j],arr[i]];
+    }
+    return arr;
+  }
+
+  function nextQuestion(){
+    busy = false;
+    el.feedback.innerHTML = '&nbsp;';
+    el.feedback.className = 'feedback';
+    const n = randInt(1,9);          // chiffre affiché (1 à 9)
+    currentAnswer = 10 - n;          // complément à 10
+    el.number.textContent = n;
+    el.ask.textContent = "Son complément à 10 ?";
+
+    const choices = buildChoices(currentAnswer);
+    el.choices.innerHTML = '';
+    choices.forEach(function(v){
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.textContent = v;
+      b.addEventListener('click', function(){ choose(b, v); });
+      el.choices.appendChild(b);
+    });
+  }
+
+  function choose(btn, value){
+    if(busy) return;
+    busy = true;
+    answered++;
+    const right = value === currentAnswer;
+
+    const buttons = el.choices.querySelectorAll('.choice');
+    buttons.forEach(function(b){
+      b.disabled = true;
+      if(Number(b.textContent) === currentAnswer) b.classList.add('correct');
+    });
+    if(!right){ btn.classList.add('wrong'); }
+
+    if(right){ correct++; el.feedback.textContent = '✅ Bravo !'; el.feedback.className='feedback good'; }
+    else     { el.feedback.textContent = '❌ C\'était '+currentAnswer; el.feedback.className='feedback bad'; }
+
+    el.score.textContent = correct;
+    el.rate.textContent = Math.round(correct/answered*100) + '%';
+
+    setTimeout(nextQuestion, right ? 450 : 850);
+  }
+
+  function tick(){
+    timeLeft--;
+    if(timeLeft < 0){ endGame(); return; }
+    el.timer.textContent = timeLeft;
+    if(timeLeft <= 10) el.timer.style.color = '#e74c3c';
+  }
+
+  function startGame(){
+    correct = 0; answered = 0; timeLeft = GAME_SECONDS; busy = false;
+    el.score.textContent = '0';
+    el.rate.textContent = '0%';
+    el.timer.textContent = GAME_SECONDS;
+    el.timer.style.color = '#e67e22';
+    el.startOverlay.hidden = true;
+    el.endOverlay.hidden = true;
+    nextQuestion();
+    clearInterval(timerId);
+    timerId = setInterval(tick, 1000);
+  }
+
+  function endGame(){
+    clearInterval(timerId);
+    busy = true;
+    el.finalScore.textContent = correct;
+    el.totalQ.textContent = answered;
+    el.finalRate.textContent = answered ? Math.round(correct/answered*100) : 0;
+    el.endOverlay.hidden = false;
+  }
+
+  el.startBtn.addEventListener('click', startGame);
+  el.againBtn.addEventListener('click', startGame);
+
+  document.addEventListener('keydown', function(e){
+    if(el.startOverlay.hidden && el.endOverlay.hidden && !busy){
+      const target = [...el.choices.querySelectorAll('.choice')].find(b=>b.textContent===e.key);
+      if(target) choose(target, Number(e.key));
+    }
+  });
+})();
+</script>
+</body>
+</html>
